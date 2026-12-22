@@ -66,7 +66,11 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
 - Hooki: `guard-api.sh` (PreToolUse) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę. Dopasowuje tekst
   całego polecenia, więc daje fałszywe alarmy, gdy takie słowa są w treści heredoca. `py-check.sh` (PostToolUse) robi
   `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`).
+- `guard-force-push.sh` (PreToolUse) blokuje `git push` z `--force*` lub `-f`. Sprawdza tylko człony zaczynające się od
+  `git push`, więc nie wykryje np. `git -C katalog push --force`. `pytest-changed.sh` (PostToolUse) po edycji `tests/*.py`
+  uruchamia pytest dla tego pliku bez progu pokrycia i zgłasza błędy (wymaga `jq` i `uv`). Nie zastępuje `check.py`.
 - `/api-review` uruchamia `check.py`, bierze `git diff` i przekazuje oba subagentowi `api-reviewer` (tylko odczyt).
+- `/commit-msg` proponuje komunikat Conventional Commits na podstawie `git diff --staged`. Nie commituje, wywołuje go tylko użytkownik.
 - CI: `.github/workflows/ci.yaml` uruchamia `check.py` przy PR-ach i pushach do `main`.
-- Wersja dla Copilota jest w `.github/` (instrukcje, hooki, agent, skill). Przy zmianie zasad aktualizuj ją razem z tym plikiem
+- Wersja dla Copilota jest w `.github/` (instrukcje, hooki, agent, skille). Przy zmianie zasad aktualizuj ją razem z tym plikiem
   i z `.claude/agents/api-reviewer.md`.

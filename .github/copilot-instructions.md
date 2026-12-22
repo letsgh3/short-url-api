@@ -56,11 +56,16 @@ cd frontend && npm test                          # testy frontendu (Vitest); `np
 ## Automatyzacja w `.github/`
 
 - `instructions/python.instructions.md`: zasady kodu, ładowane automatycznie dla `*.py` (`applyTo`).
-- `hooks/api.json`: dwa hooki. `guard-api.sh` (`preToolUse`) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę.
+- `hooks/api.json`: cztery hooki. `guard-api.sh` (`preToolUse`) blokuje `pip install`/`uv pip` oraz odczyt `.env` przez powłokę.
   `py-check.sh` (`postToolUse`) robi `ruff format` + `ruff check` po edycji `.py` (wymaga `jq` i `uv`).
   Guard dopasowuje tekst całego wywołania, więc może dać fałszywy alarm, gdy takie słowa są w treści heredoca.
+  `guard-force-push.sh` (`preToolUse`) blokuje `git push` z `--force*` lub `-f`. Sprawdza tylko człony zaczynające się od
+  `git push`, więc nie wykryje np. `git -C katalog push --force`. `pytest-changed.sh` (`postToolUse`) po edycji `tests/*.py`
+  uruchamia pytest dla tego pliku bez progu pokrycia i zgłasza błędy (wymaga `jq` i `uv`). Nie zastępuje `check.py`.
 - `skills/api-review/SKILL.md`: `/api-review` uruchamia `check.py`, bierze `git diff` i przekazuje oba subagentowi
   `api-reviewer` (`agents/api-reviewer.agent.md`, tylko odczyt).
+- `skills/commit-msg/SKILL.md`: `/commit-msg` proponuje komunikat Conventional Commits na podstawie `git diff --staged`.
+  Nie commituje, wywołuje go tylko użytkownik.
 - Pozwolenia na komendy terminala (`chat.tools.terminal.autoApprove`) są w ustawieniach VS Code, a nie w repo-hookach.
 - CI: `.github/workflows/ci.yaml` uruchamia `check.py` przy PR-ach i pushach do `main`.
 - Wersja dla Claude Code jest w `CLAUDE.md` i `.claude/`. Przy zmianie zasad aktualizuj ją razem z tym plikiem,
