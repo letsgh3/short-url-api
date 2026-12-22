@@ -21,6 +21,9 @@ def test_create_and_redirect(client):
 def test_unknown_code_returns_404(client):
     assert client.get("/r/nope", follow_redirects=False).status_code == 404
     assert client.get("/links/nope/stats").status_code == 404
+    r = client.delete("/links/nope")
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Nie ma takiego kodu"}
 
 
 def test_invalid_url_returns_422(client):
@@ -40,6 +43,27 @@ def test_link_is_persisted_in_sqlite(client, db_path):
     with closing(sqlite3.connect(db_path)) as conn:
         row = conn.execute("SELECT url, clicks FROM links WHERE code = ?", (code,)).fetchone()
     assert row == ("https://example.com/", 0)
+
+
+def test_delete_link(client, db_path):
+    code = client.post("/links", json={"url": "https://example.com"}).json()["code"]
+
+    r = client.delete(f"/links/{code}")
+    assert r.status_code == 204
+    assert r.content == b""
+
+    with closing(sqlite3.connect(db_path)) as conn:
+        assert conn.execute("SELECT 1 FROM links WHERE code = ?", (code,)).fetchone() is None
+    assert client.get(f"/r/{code}", follow_redirects=False).status_code == 404
+    assert client.get(f"/links/{code}/stats").status_code == 404
+    assert client.delete(f"/links/{code}").status_code == 404
+
+
+def test_delete_keeps_other_links(client):
+    removed = client.post("/links", json={"url": "https://example.com/1"}).json()["code"]
+    kept = client.post("/links", json={"url": "https://example.com/2"}).json()["code"]
+    client.delete(f"/links/{removed}")
+    assert client.get(f"/links/{kept}/stats").json()["url"] == "https://example.com/2"
 
 
 def test_code_collision_is_retried(client, monkeypatch):

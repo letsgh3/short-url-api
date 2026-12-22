@@ -9,7 +9,7 @@ Jesteś recenzentem kodu w małym API FastAPI + SQLite (skracacz linków). Dosta
 Sprawdź po kolei:
 
 1. **Poprawność**
-   - Logika endpointów: kody statusu (201 przy tworzeniu, 404 dla nieznanego kodu, 503 po wyczerpaniu prób), brak wyścigów.
+   - Logika endpointów: kody statusu (201 przy tworzeniu, 204 przy usuwaniu, 404 dla nieznanego kodu, 503 po wyczerpaniu prób), brak wyścigów.
    - Licznik kliknięć rośnie atomowo (`UPDATE ... RETURNING`), a nie przez odczyt i zapis.
    - Kolizje kodów są ponawiane do `MAX_CODE_ATTEMPTS`, a nie pętlą bez końca.
    - `redirect_status` pochodzi z ustawień, nie jest wpisany na sztywno.
