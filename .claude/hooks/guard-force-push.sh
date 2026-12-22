@@ -5,20 +5,25 @@
 
 input=$(cat)
 
-# Bez jq czytamy surowe wejście: lepiej o jeden fałszywy alarm za dużo niż przepuszczony force push.
-if command -v jq >/dev/null 2>&1; then
-  cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
-else
-  cmd=$input
+deny() {
+  echo "Zablokowano: force push nadpisuje historię zdalnego brancha. Użyj zwykłego 'git push' albo zapytaj użytkownika." >&2
+  exit 2
+}
+
+# Bez jq dopasowujemy surowe wejście: lepiej o jeden fałszywy alarm za dużo niż przepuszczony force push.
+if ! command -v jq >/dev/null 2>&1; then
+  grep -Eq 'git[[:space:]]+push.*[[:space:]](--force|-[[:alpha:]]*f)' <<<"$input" && deny
+  exit 0
 fi
+
+cmd=$(jq -r '.tool_input.command // empty' <<<"$input")
 
 # Rozbijamy złożone polecenia (&&, ;, |, nawiasy) i sprawdzamy każdy człon osobno.
 while IFS= read -r segment; do
   segment=${segment#"${segment%%[![:space:]]*}"}
   if [[ "$segment" =~ ^git[[:space:]]+push([[:space:]]|$) ]] &&
     [[ "$segment" =~ [[:space:]](--force(-with-lease|-if-includes)?|-[[:alpha:]]*f[[:alpha:]]*)([[:space:]=]|$) ]]; then
-    echo "Zablokowano: force push nadpisuje historię zdalnego brancha. Użyj zwykłego 'git push' albo zapytaj użytkownika." >&2
-    exit 2
+    deny
   fi
 done < <(sed -E 's/&&|\|\||[;|&()]/\n/g' <<<"$cmd")
 

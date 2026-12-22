@@ -16,7 +16,11 @@ rel=${file#"$root"/}
 
 cd "$root" || exit 0
 
-if ! out=$(uv run --quiet pytest --no-cov -q "$rel" 2>&1); then
+out=$(uv run --quiet pytest --no-cov -q "$rel" 2>&1)
+status=$?
+
+# 5 = plik bez testów (np. conftest.py), to nie jest błąd
+if ((status != 0 && status != 5)); then
   jq -n --arg msg "pytest nie przeszedł po edycji ${rel##*/}. Wynik (ostatnie linie):
 $(tail -80 <<<"$out")" \
     '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $msg}}'
